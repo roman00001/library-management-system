@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Romans Library{% endblock %} — Library</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root{--ink:#0f0e0d;--parchment:#f5f0e8;--gold:#c9a84c;--gold-l:#e8c97a;--gold-d:#8b6914;--mist:#8a8a9a;--border:rgba(201,168,76,0.22);--sw:255px;}
+        *{box-sizing:border-box;}
+        body{font-family:'DM Sans',sans-serif;background:var(--ink);color:var(--parchment);min-height:100vh;overflow-x:hidden;}
+        body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(201,168,76,0.05) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(139,69,19,0.05) 0%,transparent 55%);pointer-events:none;z-index:0;}
+
+        /* Sidebar */
+        .sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--sw);background:linear-gradient(180deg,#1a1510 0%,#0f0e0d 100%);border-right:1px solid var(--border);z-index:100;display:flex;flex-direction:column;overflow-y:auto;}
+        .sb-brand{padding:1.75rem 1.5rem 1.25rem;border-bottom:1px solid var(--border);}
+        .sb-brand .ico{font-size:1.75rem;color:var(--gold);display:block;margin-bottom:0.4rem;}
+        .sb-brand h1{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:600;color:var(--parchment);margin:0;letter-spacing:0.04em;}
+        .sb-brand p{font-size:0.65rem;color:var(--mist);margin:0;letter-spacing:0.2em;text-transform:uppercase;}
+        .sb-nav{padding:1.25rem 0;flex:1;}
+        .nav-sec{font-size:0.58rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--gold);padding:0.5rem 1.5rem;margin-top:0.75rem;opacity:.8;}
+        .sb-nav a{display:flex;align-items:center;gap:0.7rem;padding:0.55rem 1.5rem;color:var(--mist);text-decoration:none;font-size:0.84rem;border-left:2px solid transparent;transition:all .18s;}
+        .sb-nav a i{font-size:.95rem;width:1.1rem;text-align:center;}
+        .sb-nav a:hover{color:var(--parchment);background:rgba(201,168,76,.07);border-left-color:var(--gold);}
+        .sb-nav a.active{color:var(--gold);background:rgba(201,168,76,.11);border-left-color:var(--gold);font-weight:500;}
+        .sb-footer{padding:1.25rem 1.5rem;border-top:1px solid var(--border);}
+        .u-card{display:flex;align-items:center;gap:.65rem;}
+        .u-av{width:34px;height:34px;background:linear-gradient(135deg,var(--gold-d),var(--gold));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-weight:600;font-size:.85rem;color:var(--ink);flex-shrink:0;}
+        .u-info small{display:block;font-size:.6rem;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;}
+        .u-info span{font-size:.78rem;color:var(--parchment);}
+
+        /* Main */
+        .main{margin-left:var(--sw);min-height:100vh;position:relative;z-index:1;}
+        .topbar{background:rgba(15,14,13,.92);border-bottom:1px solid var(--border);padding:.875rem 2rem;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);position:sticky;top:0;z-index:50;}
+        .page-title{font-family:'Cormorant Garamond',serif;font-size:1.35rem;font-weight:600;color:var(--parchment);margin:0;letter-spacing:.02em;}
+        .content{padding:1.75rem 2rem;}
+
+        /* Cards */
+        .lc{background:rgba(22,18,13,.85);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .2s;}
+        .lc:hover{border-color:rgba(201,168,76,.4);}
+        .lc-h{padding:1.1rem 1.4rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+        .lc-h h5{font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-weight:600;color:var(--parchment);margin:0;}
+        .lc-b{padding:1.4rem;}
+
+        /* Stat cards */
+        .sc{background:linear-gradient(135deg,rgba(22,18,13,.9),rgba(16,13,10,.9));border:1px solid var(--border);border-radius:10px;padding:1.35rem;position:relative;overflow:hidden;transition:all .25s;}
+        .sc::before{content:'';position:absolute;top:-25px;right:-25px;width:90px;height:90px;border-radius:50%;opacity:.1;}
+        .sc.g::before{background:var(--gold);}  .sc.s::before{background:#8b4513;}
+        .sc.f::before{background:#2d4a2d;}  .sc.l::before{background:#3a3a4a;}
+        .sc:hover{transform:translateY(-2px);border-color:rgba(201,168,76,.45);}
+        .sc .si{font-size:1.6rem;margin-bottom:.6rem;}
+        .sc.g .si{color:var(--gold);}  .sc.s .si{color:#e07040;}
+        .sc.f .si{color:#5a9a5a;}  .sc.l .si{color:#7a8abf;}
+        .sc .sv{font-family:'Cormorant Garamond',serif;font-size:2.3rem;font-weight:600;line-height:1;margin-bottom:.2rem;}
+        .sc.g .sv{color:var(--gold);}  .sc.s .sv{color:#e07040;}
+        .sc.f .sv{color:#5a9a5a;}  .sc.l .sv{color:#7a8abf;}
+        .sc .sl{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mist);}
+
+        /* Buttons */
+        .bg{background:linear-gradient(135deg,var(--gold-d),var(--gold));color:var(--ink);border:none;font-weight:500;font-size:.84rem;padding:.48rem 1.15rem;border-radius:6px;cursor:pointer;transition:all .18s;text-decoration:none;display:inline-flex;align-items:center;gap:.35rem;}
+        .bg:hover{background:linear-gradient(135deg,var(--gold),var(--gold-l));color:var(--ink);transform:translateY(-1px);box-shadow:0 4px 12px rgba(201,168,76,.28);}
+        .bog{border:1px solid var(--gold);color:var(--gold);background:transparent;font-size:.84rem;padding:.46rem 1.1rem;border-radius:6px;cursor:pointer;transition:all .18s;text-decoration:none;display:inline-flex;align-items:center;gap:.35rem;}
+        .bog:hover{background:rgba(201,168,76,.13);color:var(--gold-l);border-color:var(--gold-l);}
+        .bsg{background:var(--gold);color:var(--ink);border:none;font-size:.72rem;padding:.28rem .7rem;border-radius:4px;cursor:pointer;transition:all .18s;text-decoration:none;}
+        .bsg:hover{background:var(--gold-l);color:var(--ink);}
+        .bdanger{background:rgba(180,60,60,.15);color:#e07070;border:1px solid rgba(180,60,60,.3);font-size:.84rem;padding:.46rem 1.1rem;border-radius:6px;cursor:pointer;transition:all .18s;}
+        .bdanger:hover{background:rgba(180,60,60,.25);}
+
+        /* Table */
+        .lt{width:100%;border-collapse:collapse;}
+        .lt th{font-size:.62rem;text-transform:uppercase;letter-spacing:.18em;color:var(--gold);padding:.7rem .95rem;border-bottom:1px solid var(--border);font-weight:500;text-align:left;white-space:nowrap;}
+        .lt td{padding:.82rem .95rem;border-bottom:1px solid rgba(201,168,76,.07);color:var(--parchment);font-size:.84rem;vertical-align:middle;}
+        .lt tr:hover td{background:rgba(201,168,76,.03);}
+        .lt tr:last-child td{border-bottom:none;}
+
+        /* Badges */
+        .ba{background:rgba(90,154,90,.18);color:#5a9a5a;border:1px solid rgba(90,154,90,.28);font-size:.68rem;padding:.18rem .6rem;border-radius:20px;}
+        .bu{background:rgba(180,60,60,.18);color:#e07070;border:1px solid rgba(180,60,60,.28);font-size:.68rem;padding:.18rem .6rem;border-radius:20px;}
+        .bi2{background:rgba(122,138,191,.18);color:#7a8abf;border:1px solid rgba(122,138,191,.28);font-size:.68rem;padding:.18rem .6rem;border-radius:20px;}
+        .bo{background:rgba(224,112,64,.18);color:#e07040;border:1px solid rgba(224,112,64,.28);font-size:.68rem;padding:.18rem .6rem;border-radius:20px;}
+        .badm{background:rgba(201,168,76,.18);color:var(--gold);border:1px solid var(--border);font-size:.68rem;padding:.18rem .6rem;border-radius:20px;}
+        .bst{background:rgba(138,138,154,.12);color:var(--mist);border:1px solid rgba(138,138,154,.18);font-size:.68rem;padding:.18rem .6rem;border-radius:20px;}
+
+        /* Forms */
+        .fi{background:rgba(20,16,12,.8)!important;border:1px solid var(--border)!important;color:var(--parchment)!important;border-radius:6px!important;padding:.6rem .95rem!important;font-size:.84rem;transition:border-color .2s!important;}
+        .fi:focus{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(201,168,76,.1)!important;outline:none!important;}
+        .fi::placeholder{color:var(--mist)!important;opacity:.65;}
+        select.fi option{background:#1a1510;color:var(--parchment);}
+        textarea.fi{resize:vertical;min-height:75px;}
+        .fl{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mist);margin-bottom:.3rem;font-weight:400;display:block;}
+        .ferr{color:#e07070;font-size:.72rem;margin-top:.2rem;}
+
+        /* Alerts */
+        .al{border-radius:7px;border:1px solid;padding:.8rem 1.1rem;font-size:.84rem;display:flex;align-items:center;gap:.65rem;position:relative;}
+        .al-s{background:rgba(90,154,90,.1);border-color:rgba(90,154,90,.28);color:#7acc7a;}
+        .al-d{background:rgba(180,60,60,.1);border-color:rgba(180,60,60,.28);color:#e07070;}
+        .al-w{background:rgba(224,168,64,.1);border-color:rgba(224,168,64,.28);color:#e0b840;}
+        .al-i{background:rgba(122,138,191,.1);border-color:rgba(122,138,191,.28);color:#9aa8d8;}
+        .alerts-box{position:fixed;top:1.25rem;right:1.25rem;z-index:9999;display:flex;flex-direction:column;gap:.4rem;max-width:370px;}
+
+        /* Search */
+        .sb{position:relative;}
+        .sb i{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--mist);font-size:.85rem;pointer-events:none;}
+        .sb input{padding-left:2.4rem!important;}
+
+        /* Book card */
+        .bk{background:linear-gradient(135deg,rgba(22,18,13,.9),rgba(16,13,10,.9));border:1px solid var(--border);border-radius:8px;padding:1.15rem;transition:all .25s;height:100%;display:flex;flex-direction:column;}
+        .bk:hover{border-color:rgba(201,168,76,.55);transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.35);}
+        .bsp{width:46px;height:60px;background:linear-gradient(135deg,var(--gold-d),var(--gold));border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:var(--ink);font-weight:600;flex-shrink:0;}
+        .bk-title{font-family:'Cormorant Garamond',serif;font-size:.98rem;font-weight:600;color:var(--parchment);line-height:1.3;margin-bottom:.2rem;}
+        .bk-author{font-size:.76rem;color:var(--mist);margin-bottom:.4rem;}
+        .bk-meta{font-size:.72rem;color:var(--gold);opacity:.8;}
+        .bk-foot{margin-top:auto;padding-top:.875rem;display:flex;align-items:center;justify-content:space-between;}
+
+        /* Pagination */
+        .pg .page-link{background:rgba(22,18,13,.8);border-color:var(--border);color:var(--mist);font-size:.78rem;}
+        .pg .page-link:hover{background:rgba(201,168,76,.13);color:var(--gold);border-color:var(--gold);}
+        .pg .page-item.active .page-link{background:var(--gold);border-color:var(--gold);color:var(--ink);}
+
+        /* Misc */
+        .gd{height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:1.35rem 0;opacity:.35;}
+        .tg{color:var(--gold)!important;} .tm{color:var(--mist)!important;} .tp{color:var(--parchment)!important;}
+        .fs{font-family:'Cormorant Garamond',serif;}
+        ::-webkit-scrollbar{width:5px;height:5px;}
+        ::-webkit-scrollbar-track{background:var(--ink);}
+        ::-webkit-scrollbar-thumb{background:rgba(201,168,76,.28);border-radius:3px;}
+
+        @media(max-width:768px){.sidebar{transform:translateX(-100%);}.main{margin-left:0;}}
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="sb-brand">
+        <i class="bi bi-book-half ico"></i>
+        <h1>Romans Library</h1>
+        <p>Library Management</p>
+    </div>
+    <nav class="sb-nav">
+        <span class="nav-sec">Navigation</span>
+        <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">
+            <i class="bi bi-grid-1x2"></i> Dashboard
+        </a>
+        <a href="{{ url_for('books_list') }}" class="{{ 'active' if 'book' in request.endpoint }}">
+            <i class="bi bi-journals"></i> Books
+        </a>
+        {% if current_user and current_user['role'] == 'admin' %}
+        <span class="nav-sec">Management</span>
+        <a href="{{ url_for('users_list') }}" class="{{ 'active' if 'user' in request.endpoint and request.endpoint not in ['profile','login','register'] }}">
+            <i class="bi bi-people"></i> Users
+        </a>
+        <a href="{{ url_for('transactions_list') }}" class="{{ 'active' if 'transaction' in request.endpoint }}">
+            <i class="bi bi-arrow-left-right"></i> Transactions
+        </a>
+        <a href="{{ url_for('issue_book') }}">
+            <i class="bi bi-box-arrow-in-right"></i> Issue Book
+        </a>
+        <span class="nav-sec">Reports</span>
+        <a href="{{ url_for('export_transactions') }}">
+            <i class="bi bi-download"></i> Export Transactions
+        </a>
+        <a href="{{ url_for('export_books') }}">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Export Books
+        </a>
+        {% else %}
+        <span class="nav-sec">My Account</span>
+        <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' }}">
+            <i class="bi bi-person-circle"></i> My Profile
+        </a>
+        {% endif %}
+    </nav>
+    <div class="sb-footer">
+        {% if current_user %}
+        <div class="u-card">
+            <div class="u-av">{{ current_user['name'][0].upper() }}</div>
+            <div class="u-info">
+                <small>{{ current_user['role'] }}</small>
+                <span>{{ current_user['name'].split()[0] }}</span>
+            </div>
+        </div>
+        <a href="{{ url_for('logout') }}" style="display:flex;align-items:center;gap:.65rem;padding:.45rem 0;color:var(--mist);text-decoration:none;font-size:.82rem;margin-top:.75rem;">
+            <i class="bi bi-box-arrow-left"></i> Logout
+        </a>
+        {% endif %}
+    </div>
+</aside>
+
+<div class="main">
+    <div class="topbar">
+        <h2 class="page-title">{% block page_title %}{% endblock %}</h2>
+        <div style="display:flex;align-items:center;gap:.65rem;">{% block topbar_actions %}{% endblock %}</div>
+    </div>
+
+    <div class="alerts-box">
+        {% for cat, msg in get_flashed_messages(with_categories=true) %}
+        <div class="al al-{{ cat[0] if cat in ('success','danger','warning','info') else 'i' }} alert" role="alert">
+            {% if cat == 'success' %}<i class="bi bi-check-circle"></i>
+            {% elif cat == 'danger' %}<i class="bi bi-exclamation-circle"></i>
+            {% elif cat == 'warning' %}<i class="bi bi-exclamation-triangle"></i>
+            {% else %}<i class="bi bi-info-circle"></i>{% endif %}
+            <span>{{ msg }}</span>
+            <button type="button" class="btn-close btn-close-white ms-auto" style="font-size:.55rem;" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="content">{% block content %}{% endblock %}</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>setTimeout(()=>{document.querySelectorAll('.alert').forEach(a=>{try{bootstrap.Alert.getOrCreateInstance(a).close();}catch(e){}});},5000);</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

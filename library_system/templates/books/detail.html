@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ book['title'] }}{% endblock %}
+{% block page_title %}Book Details{% endblock %}
+{% block topbar_actions %}
+<a href="/books" class="bog"><i class="bi bi-arrow-left"></i> Back</a>
+{% if current_user and current_user['role']=='admin' %}<a href="/books/{{ book['id'] }}/edit" class="bg"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="lc"><div class="lc-b">
+            <div style="display:flex;gap:1.35rem;align-items:flex-start;">
+                <div style="width:76px;height:104px;background:linear-gradient(135deg,var(--gold-d),var(--gold));border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:2.3rem;color:var(--ink);font-weight:700;flex-shrink:0;">{{ book['title'][0].upper() }}</div>
+                <div style="flex:1;">
+                    <h2 class="fs" style="font-size:1.75rem;color:var(--parchment);margin-bottom:.2rem;">{{ book['title'] }}</h2>
+                    <p class="tm" style="font-size:.88rem;margin-bottom:.7rem;">by {{ book['author'] }}</p>
+                    <div style="display:flex;gap:.45rem;flex-wrap:wrap;">
+                        <span style="background:rgba(201,168,76,.14);border:1px solid var(--border);color:var(--gold);font-size:.7rem;padding:.18rem .72rem;border-radius:20px;">{{ book['category'] }}</span>
+                        {% if book['available']>0 %}<span class="ba"><i class="bi bi-check-circle me-1"></i>{{ book['available'] }} available</span>
+                        {% else %}<span class="bu"><i class="bi bi-x-circle me-1"></i>Unavailable</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="gd"></div>
+            <div class="row g-3">
+                {% if book['isbn'] %}<div class="col-sm-4"><div class="fl">ISBN</div><div style="font-size:.86rem;">{{ book['isbn'] }}</div></div>{% endif %}
+                <div class="col-sm-4"><div class="fl">Total Copies</div><div style="font-size:.86rem;">{{ book['quantity'] }}</div></div>
+                <div class="col-sm-4"><div class="fl">Available</div><div style="font-size:.86rem;">{{ book['available'] }}</div></div>
+                {% if book['publisher'] %}<div class="col-sm-4"><div class="fl">Publisher</div><div style="font-size:.86rem;">{{ book['publisher'] }}</div></div>{% endif %}
+                {% if book['year'] %}<div class="col-sm-4"><div class="fl">Year</div><div style="font-size:.86rem;">{{ book['year'] }}</div></div>{% endif %}
+                <div class="col-sm-4"><div class="fl">Added</div><div style="font-size:.86rem;">{{ book['created_at'][:10]|fmtdate('%d %b %Y') }}</div></div>
+            </div>
+            {% if book['description'] %}<div class="gd"></div>
+            <div class="fl">Description</div>
+            <p style="font-size:.86rem;color:var(--mist);line-height:1.7;margin-top:.4rem;">{{ book['description'] }}</p>{% endif %}
+        </div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="lc mb-3"><div class="lc-h"><h5>Actions</h5></div><div class="lc-b">
+            {% if current_user and current_user['role']=='admin' %}
+            {% if book['available']>0 %}<a href="/transactions/issue?book_id={{ book['id'] }}" class="bg w-100 mb-2" style="justify-content:center;"><i class="bi bi-box-arrow-in-right"></i> Issue This Book</a>{% endif %}
+            <a href="/books/{{ book['id'] }}/edit" class="bog w-100 mb-2" style="justify-content:center;"><i class="bi bi-pencil"></i> Edit Book</a>
+            <form method="POST" action="/books/{{ book['id'] }}/delete" onsubmit="return confirm('Delete this book?')">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button type="submit" class="bdanger w-100"><i class="bi bi-trash me-1"></i> Delete Book</button>
+            </form>{% endif %}
+        </div></div>
+        <div class="lc mb-3"><div class="lc-h"><h5>Availability</h5></div><div class="lc-b">
+            {% set pct = (book['available']/book['quantity']*100)|round if book['quantity']>0 else 0 %}
+            <div style="display:flex;justify-content:space-between;font-size:.73rem;margin-bottom:.35rem;"><span class="tm">{{ book['available'] }}/{{ book['quantity'] }} available</span><span class="tg">{{ pct }}%</span></div>
+            <div style="height:8px;background:rgba(201,168,76,.1);border-radius:4px;overflow:hidden;"><div style="height:100%;background:linear-gradient(90deg,var(--gold-d),var(--gold));width:{{ pct }}%;border-radius:4px;"></div></div>
+            <div style="font-size:.72rem;margin-top:.5rem;" class="tm">{{ book['quantity']-book['available'] }} copies currently issued</div>
+        </div></div>
+        {% if current_user and current_user['role']=='admin' and active_tx %}
+        <div class="lc"><div class="lc-h"><h5>Currently Issued To</h5></div>
+        <div style="padding:.4rem;">{% for t in active_tx %}
+        <div style="padding:.6rem .85rem;border-bottom:1px solid var(--border);">
+            <div style="font-size:.78rem;font-weight:500;">{{ t['user_name'] }}</div>
+            <div style="font-size:.7rem;" class="tm">Due: {{ t['due_date']|fmtdate('%d %b %Y') }}</div>
+            {% if is_overdue(t['status'],t['due_date']) %}<div style="font-size:.7rem;color:#e07040;"><i class="bi bi-exclamation-triangle"></i> {{ days_overdue(t['due_date']) }}d overdue</div>{% endif %}
+            <a href="/transactions/{{ t['id'] }}/return" style="font-size:.7rem;color:var(--gold);text-decoration:none;">Process Return →</a>
+        </div>{% endfor %}</div>
+        </div>{% endif %}
+    </div>
+</div>
+{% endblock %}

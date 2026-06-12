@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Return Book{% endblock %}
+{% block page_title %}Process Return{% endblock %}
+{% block topbar_actions %}<a href="/transactions" class="bog"><i class="bi bi-arrow-left"></i> Back</a>{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+    <div class="lc mb-3">
+        <div class="lc-h"><h5><i class="bi bi-receipt me-2 tg"></i>Transaction #{{ tx['id'] }}</h5>
+        {% if is_overdue(tx['status'],tx['due_date']) %}<span class="bo"><i class="bi bi-exclamation-triangle me-1"></i>Overdue</span>{% else %}<span class="bi2">Active</span>{% endif %}</div>
+        <div class="lc-b">
+            <div class="row g-3">
+                <div class="col-sm-6"><div class="fl">Borrower</div><div style="font-weight:500;">{{ tx['user_name'] }}</div><div style="font-size:.78rem;" class="tm">{{ tx['user_email'] }}</div></div>
+                <div class="col-sm-6"><div class="fl">Book</div><div style="font-weight:500;">{{ tx['book_title'] }}</div><div style="font-size:.78rem;" class="tm">{{ tx['book_author'] }}</div></div>
+                <div class="col-sm-4"><div class="fl">Issue Date</div><div style="font-size:.88rem;">{{ tx['issue_date']|fmtdate('%d %b %Y') }}</div></div>
+                <div class="col-sm-4"><div class="fl">Due Date</div><div style="font-size:.88rem;{% if is_overdue(tx['status'],tx['due_date']) %}color:#e07040;{% endif %}">{{ tx['due_date']|fmtdate('%d %b %Y') }}</div></div>
+                <div class="col-sm-4"><div class="fl">Days Since Issue</div><div style="font-size:.88rem;">{{ (today - parse_date(tx['issue_date'])).days }} days</div></div>
+            </div>
+            {% if is_overdue(tx['status'],tx['due_date']) %}
+            <div style="margin-top:1rem;background:rgba(224,112,64,.08);border:1px solid rgba(224,112,64,.22);border-radius:8px;padding:.9rem;display:flex;align-items:center;gap:.75rem;">
+                <i class="bi bi-exclamation-triangle-fill" style="font-size:1.2rem;color:#e07040;"></i>
+                <div><div style="font-weight:500;color:#e07040;font-size:.86rem;">{{ days_overdue(tx['due_date']) }} day(s) overdue</div>
+                <div style="font-size:.78rem;" class="tm">Current fine: ৳{{ potential_fine }} (৳5/day)</div></div>
+            </div>{% endif %}
+        </div>
+    </div>
+    <div class="lc"><div class="lc-h"><h5><i class="bi bi-box-arrow-left me-2 tg"></i>Process Return</h5></div>
+    <div class="lc-b">
+        <form method="POST">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <div class="row g-3">
+                <div class="col-md-6"><label class="fl">Return Date *</label>
+                <input type="date" name="return_date" id="retDate" class="form-control fi" value="{{ default_return }}" required>
+                {% if errors.get('return_date') %}<div class="ferr">{{ errors.return_date }}</div>{% endif %}</div>
+                <div class="col-md-6"><label class="fl">Calculated Fine</label>
+                <div style="background:rgba(15,14,13,.65);border:1px solid var(--border);border-radius:6px;padding:.6rem .95rem;display:flex;align-items:center;justify-content:space-between;">
+                    <span id="fineDisp" class="fs" style="font-size:1.2rem;color:{% if potential_fine>0 %}#e07040{% else %}#5a9a5a{% endif %};">৳{{ potential_fine }}</span>
+                    <span style="font-size:.68rem;" class="tm">auto-calc</span>
+                </div></div>
+                {% if potential_fine>0 %}
+                <div class="col-12"><div style="background:rgba(201,168,76,.06);border:1px solid var(--border);border-radius:6px;padding:.8rem;display:flex;align-items:center;gap:.8rem;">
+                    <input type="checkbox" name="fine_paid" id="fp" style="width:1rem;height:1rem;">
+                    <div><label for="fp" style="font-size:.85rem;color:var(--parchment);margin:0;cursor:pointer;text-transform:none;letter-spacing:0;">Fine has been collected / paid</label>
+                    <div style="font-size:.7rem;" class="tm">Check if the borrower paid the overdue fine</div></div>
+                </div></div>{% endif %}
+                <div class="col-12 d-flex gap-2 justify-content-end pt-2">
+                    <a href="/transactions" class="bog">Cancel</a>
+                    <button type="submit" class="bg"><i class="bi bi-check-lg"></i> Confirm Return</button>
+                </div>
+            </div>
+        </form>
+    </div></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const due='{{ tx["due_date"] }}';
+document.getElementById('retDate').addEventListener('change',function(){
+    const ret=new Date(this.value),d=new Date(due);
+    let fine=0;if(ret>d)fine=Math.ceil((ret-d)/(86400000))*5;
+    const el=document.getElementById('fineDisp');
+    el.textContent='৳'+fine.toFixed(2);el.style.color=fine>0?'#e07040':'#5a9a5a';
+});
+</script>
+{% endblock %}

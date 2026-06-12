@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block topbar_actions %}<a href="/books" class="bog"><i class="bi bi-arrow-left"></i> Back</a>{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+    <div class="lc"><div class="lc-h"><h5><i class="bi bi-journal-plus me-2 tg"></i>{{ title }}</h5></div>
+    <div class="lc-b">
+        <form method="POST">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <div class="row g-3">
+                <div class="col-12"><label class="fl">Title *</label>
+                <input type="text" name="title" class="form-control fi" placeholder="Book title" value="{{ form.get('title','') }}" required>
+                {% if errors.get('title') %}<div class="ferr">{{ errors.title }}</div>{% endif %}</div>
+                <div class="col-md-6"><label class="fl">Author *</label>
+                <input type="text" name="author" class="form-control fi" placeholder="Author name" value="{{ form.get('author','') }}" required>
+                {% if errors.get('author') %}<div class="ferr">{{ errors.author }}</div>{% endif %}</div>
+                <div class="col-md-6"><label class="fl">Category *</label>
+                <select name="category" class="form-select fi">
+                    {% for c in categories %}<option value="{{ c }}" {{ 'selected' if form.get('category')==c }}>{{ c }}</option>{% endfor %}
+                </select></div>
+                <div class="col-md-4"><label class="fl">ISBN</label>
+                <input type="text" name="isbn" class="form-control fi" placeholder="Optional" value="{{ form.get('isbn','') }}">
+                {% if errors.get('isbn') %}<div class="ferr">{{ errors.isbn }}</div>{% endif %}</div>
+                <div class="col-md-4"><label class="fl">Total Quantity *</label>
+                <input type="number" name="quantity" id="qty" class="form-control fi" placeholder="1" min="1" value="{{ form.get('quantity','1') }}" required>
+                {% if errors.get('quantity') %}<div class="ferr">{{ errors.quantity }}</div>{% endif %}</div>
+                <div class="col-md-4"><label class="fl">Available Copies *</label>
+                <input type="number" name="available" id="avail" class="form-control fi" placeholder="1" min="0" value="{{ form.get('available', form.get('quantity','1')) }}" required>
+                {% if errors.get('available') %}<div class="ferr">{{ errors.available }}</div>{% endif %}</div>
+                <div class="col-md-6"><label class="fl">Publication Year</label>
+                <input type="number" name="year" class="form-control fi" placeholder="e.g. 2023" value="{{ form.get('year','') }}"></div>
+                <div class="col-md-6"><label class="fl">Publisher</label>
+                <input type="text" name="publisher" class="form-control fi" placeholder="Publisher name" value="{{ form.get('publisher','') }}"></div>
+                <div class="col-12"><label class="fl">Description</label>
+                <textarea name="description" class="form-control fi" placeholder="Brief description…" rows="3">{{ form.get('description','') }}</textarea></div>
+                <div class="col-12 d-flex gap-2 justify-content-end pt-2">
+                    <a href="/books" class="bog">Cancel</a>
+                    <button type="submit" class="bg"><i class="bi bi-check-lg"></i> {% if book %}Update{% else %}Add{% endif %} Book</button>
+                </div>
+            </div>
+        </form>
+    </div></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+    // Auto-sync available copies when quantity changes (only for new books)
+    {% if not book %}
+    document.getElementById('qty').addEventListener('input', function() {
+        document.getElementById('avail').value = this.value;
+    });
+    {% endif %}
+</script>
+{% endblock %}

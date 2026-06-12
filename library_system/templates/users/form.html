@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block topbar_actions %}<a href="/users" class="bog"><i class="bi bi-arrow-left"></i> Back</a>{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+    <div class="lc"><div class="lc-h"><h5><i class="bi bi-person-gear me-2 tg"></i>{{ title }}</h5></div>
+    <div class="lc-b">
+        <form method="POST">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <div class="row g-3">
+                <div class="col-12"><label class="fl">Full Name</label>
+                <input type="text" name="name" class="form-control fi" placeholder="Full name" value="{{ form.get('name','') }}" required>
+                {% if errors.get('name') %}<div class="ferr">{{ errors.name }}</div>{% endif %}</div>
+                <div class="col-12"><label class="fl">Email Address</label>
+                <input type="email" name="email" class="form-control fi" placeholder="email@example.com" value="{{ form.get('email','') }}" required>
+                {% if errors.get('email') %}<div class="ferr">{{ errors.email }}</div>{% endif %}</div>
+                {% if not user %}
+                <div class="col-12"><label class="fl">Password</label>
+                <input type="password" name="password" class="form-control fi" placeholder="Min. 6 characters" required>
+                {% if errors.get('password') %}<div class="ferr">{{ errors.password }}</div>{% endif %}</div>{% endif %}
+                <div class="col-md-6"><label class="fl">Role</label>
+                <select name="role" class="form-select fi">
+                    <option value="student" {{ 'selected' if form.get('role','student')=='student' }}>Student</option>
+                    <option value="admin" {{ 'selected' if form.get('role')=='admin' }}>Admin</option>
+                </select></div>
+                {% if user %}
+                <div class="col-md-6"><label class="fl">Status</label>
+                <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem .95rem;background:rgba(15,14,13,.65);border:1px solid var(--border);border-radius:6px;">
+                    <input type="checkbox" name="is_active" id="is_active" {{ 'checked' if form.get('is_active',1) }} style="width:1rem;height:1rem;">
+                    <label for="is_active" style="font-size:.84rem;color:var(--parchment);margin:0;cursor:pointer;text-transform:none;letter-spacing:0;">Active Account</label>
+                </div></div>{% endif %}
+                <div class="col-12 d-flex gap-2 justify-content-end pt-2">
+                    <a href="/users" class="bog">Cancel</a>
+                    <button type="submit" class="bg"><i class="bi bi-check-lg"></i> {% if user %}Update{% else %}Create{% endif %} User</button>
+                </div>
+            </div>
+        </form>
+    </div></div>
+</div></div>
+{% endblock %}

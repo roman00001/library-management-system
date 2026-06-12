@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="lc mb-3"><div class="lc-b" style="text-align:center;padding:1.75rem 1.4rem;">
+            <div style="width:76px;height:76px;background:linear-gradient(135deg,var(--gold-d),var(--gold));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:700;color:var(--ink);margin:0 auto .9rem;">{{ current_user['name'][0].upper() }}</div>
+            <h3 class="fs" style="font-size:1.35rem;color:var(--parchment);margin-bottom:.2rem;">{{ current_user['name'] }}</h3>
+            <p style="font-size:.78rem;margin-bottom:.7rem;" class="tm">{{ current_user['email'] }}</p>
+            <span class="bst">Student Member</span>
+            <div class="gd"></div>
+            <div style="font-size:.72rem;" class="tm">Member since {{ current_user['created_at'][:7] }}</div>
+            <div style="margin-top:1rem;"><a href="/change-password" class="bog w-100" style="justify-content:center;font-size:.8rem;"><i class="bi bi-shield-lock"></i> Change Password</a></div>
+        </div></div>
+        <div class="lc"><div class="lc-h"><h5>Summary</h5></div><div class="lc-b" style="padding:.8rem;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;text-align:center;">
+                <div style="background:rgba(201,168,76,.07);border:1px solid var(--border);border-radius:6px;padding:.7rem;"><div class="fs" style="font-size:1.6rem;color:var(--gold);">{{ txs|length }}</div><div style="font-size:.67rem;" class="tm">Total Books</div></div>
+                <div style="background:rgba(122,138,191,.07);border:1px solid rgba(122,138,191,.2);border-radius:6px;padding:.7rem;"><div class="fs" style="font-size:1.6rem;color:#7a8abf;">{{ active_count }}</div><div style="font-size:.67rem;" class="tm">Currently Held</div></div>
+            </div>
+            {% if unpaid_fine>0 %}<div style="margin-top:.65rem;background:rgba(224,112,64,.08);border:1px solid rgba(224,112,64,.2);border-radius:6px;padding:.7rem;text-align:center;">
+                <div class="fs" style="font-size:1.6rem;color:#e07040;">৳{{ unpaid_fine|round(2) }}</div>
+                <div style="font-size:.67rem;" class="tm">Outstanding Fine</div>
+            </div>{% endif %}
+        </div></div>
+    </div>
+    <div class="col-lg-8">
+        <div class="lc"><div class="lc-h"><h5><i class="bi bi-journals me-2 tg"></i>My Borrowed Books</h5></div>
+        <div style="overflow-x:auto;"><table class="lt">
+            <thead><tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th><th>Fine</th></tr></thead>
+            <tbody>{% for t in txs %}
+            <tr>
+                <td><div style="font-weight:500;font-size:.85rem;">{{ t['book_title'][:28] }}{% if t['book_title']|length>28 %}…{% endif %}</div><div style="font-size:.7rem;" class="tm">{{ t['book_author'] }} · {{ t['category'] }}</div></td>
+                <td style="font-size:.78rem;" class="tm">{{ t['issue_date']|fmtdate('%d %b %Y') }}</td>
+                <td style="font-size:.78rem;">
+                    {% if is_overdue(t['status'],t['due_date']) %}<span style="color:#e07040;">{{ t['due_date']|fmtdate('%d %b %Y') }}</span><div style="font-size:.67rem;color:#e07040;">{{ days_overdue(t['due_date']) }}d overdue</div>
+                    {% elif t['status']=='issued' and days_until_due(t['status'],t['due_date'])!=None and days_until_due(t['status'],t['due_date'])<=3 %}<span style="color:var(--gold);">{{ t['due_date']|fmtdate('%d %b %Y') }}</span><div style="font-size:.67rem;color:var(--gold);">Due soon!</div>
+                    {% else %}{{ t['due_date']|fmtdate('%d %b %Y') }}{% endif %}
+                </td>
+                <td>{% if t['status']=='returned' %}<span class="ba">Returned</span>{% elif is_overdue(t['status'],t['due_date']) %}<span class="bo">Overdue</span>{% else %}<span class="bi2">Issued</span>{% endif %}</td>
+                <td style="font-size:.78rem;">{% if t['fine']>0 %}<span style="color:{% if t['fine_paid'] %}#5a9a5a{% else %}#e07040{% endif %};">৳{{ t['fine'] }}{% if t['fine_paid'] %} ✓{% endif %}</span>
+                {% elif t['status']=='issued' and is_overdue(t['status'],t['due_date']) %}<span style="color:#e07040;font-size:.75rem;">৳{{ calc_fine(t['due_date']) }}</span>
+                {% else %}—{% endif %}</td>
+            </tr>{% else %}
+            <tr><td colspan="5" style="text-align:center;padding:3rem;" class="tm">
+                <i class="bi bi-book" style="font-size:2rem;display:block;margin-bottom:.5rem;opacity:.25;"></i>
+                No books borrowed yet.<br><a href="/books" style="color:var(--gold);text-decoration:none;font-size:.84rem;">Browse collection →</a>
+            </td></tr>{% endfor %}</tbody>
+        </table></div></div>
+    </div>
+</div>
+{% endblock %}

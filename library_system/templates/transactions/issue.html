@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Issue Book{% endblock %}
+{% block page_title %}Issue Book{% endblock %}
+{% block topbar_actions %}<a href="/transactions" class="bog"><i class="bi bi-arrow-left"></i> Back</a>{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+    <div class="lc"><div class="lc-h"><h5><i class="bi bi-box-arrow-in-right me-2 tg"></i>Issue Book to User</h5></div>
+    <div class="lc-b">
+        <form method="POST" action="/transactions/issue">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <div class="row g-3">
+                <div class="col-12"><label class="fl">Select Student *</label>
+                <select name="user_id" class="form-select fi" required>
+                    <option value="">— Choose a student —</option>
+                    {% for s in students %}<option value="{{ s['id'] }}" {{ 'selected' if pre_user==s['id']|string }}>{{ s['name'] }} ({{ s['email'] }})</option>{% endfor %}
+                </select>{% if errors.get('user_id') %}<div class="ferr">{{ errors.user_id }}</div>{% endif %}</div>
+                <div class="col-12"><label class="fl">Select Book *</label>
+                <select name="book_id" id="bookSel" class="form-select fi" required>
+                    <option value="">— Choose a book —</option>
+                    {% for b in avail_books %}<option value="{{ b['id'] }}" {{ 'selected' if pre_book==b['id']|string }}>{{ b['title'] }} by {{ b['author'] }} ({{ b['available'] }} available)</option>{% endfor %}
+                </select>{% if errors.get('book_id') %}<div class="ferr">{{ errors.book_id }}</div>{% endif %}</div>
+                <div id="bookInfo" style="display:none;padding:.8rem;background:rgba(201,168,76,.06);border:1px solid var(--border);border-radius:6px;font-size:.8rem;" class="col-12">
+                    <i class="bi bi-info-circle me-1 tg"></i><span id="bookInfoText"></span>
+                </div>
+                <div class="col-md-6"><label class="fl">Issue Date</label>
+                <input type="text" class="form-control fi" value="{{ today.strftime('%d %B %Y') }}" disabled></div>
+                <div class="col-md-6"><label class="fl">Due Date *</label>
+                <input type="date" name="due_date" id="dueDate" class="form-control fi" value="{{ default_due }}" required>
+                {% if errors.get('due_date') %}<div class="ferr">{{ errors.due_date }}</div>{% endif %}
+                <div style="font-size:.68rem;margin-top:.2rem;" class="tm">Default: 14 days from today</div></div>
+                <div class="col-12">
+                    <div style="font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem;" class="tm">Quick Preset</div>
+                    <div style="display:flex;gap:.45rem;flex-wrap:wrap;">
+                        <button type="button" class="bog" style="font-size:.7rem;padding:.22rem .7rem;" onclick="setDue(7)">7 days</button>
+                        <button type="button" class="bog" style="font-size:.7rem;padding:.22rem .7rem;" onclick="setDue(14)">14 days</button>
+                        <button type="button" class="bog" style="font-size:.7rem;padding:.22rem .7rem;" onclick="setDue(21)">21 days</button>
+                        <button type="button" class="bog" style="font-size:.7rem;padding:.22rem .7rem;" onclick="setDue(30)">30 days</button>
+                    </div>
+                </div>
+                <div class="col-12"><label class="fl">Notes</label>
+                <textarea name="notes" class="form-control fi" placeholder="Optional notes…" rows="2"></textarea></div>
+                <div class="col-12 d-flex gap-2 justify-content-end pt-2">
+                    <a href="/transactions" class="bog">Cancel</a>
+                    <button type="submit" class="bg"><i class="bi bi-box-arrow-in-right"></i> Issue Book</button>
+                </div>
+            </div>
+        </form>
+    </div></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function setDue(d){const dt=new Date();dt.setDate(dt.getDate()+d);document.getElementById('dueDate').value=dt.toISOString().split('T')[0];}
+document.getElementById('bookSel').addEventListener('change',function(){
+    const id=this.value;if(!id){document.getElementById('bookInfo').style.display='none';return;}
+    fetch('/api/book/'+id+'/availability').then(r=>r.json()).then(d=>{
+        document.getElementById('bookInfo').style.display='block';
+        document.getElementById('bookInfoText').textContent='"'+d.title+'" — '+d.available+' of '+d.quantity+' copies available';
+    });
+});
+if(document.getElementById('bookSel').value)document.getElementById('bookSel').dispatchEvent(new Event('change'));
+</script>
+{% endblock %}

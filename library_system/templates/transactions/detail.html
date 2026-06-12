@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Transaction #{{ tx['id'] }}{% endblock %}
+{% block page_title %}Transaction Detail{% endblock %}
+{% block topbar_actions %}
+<a href="/transactions" class="bog"><i class="bi bi-arrow-left"></i> Back</a>
+{% if current_user and current_user['role']=='admin' and tx['status']=='issued' %}
+<a href="/transactions/{{ tx['id'] }}/return" class="bg"><i class="bi bi-box-arrow-left"></i> Process Return</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+    <div class="lc">
+        <div class="lc-h"><h5><i class="bi bi-receipt me-2 tg"></i>Transaction #{{ tx['id'] }}</h5>
+        {% if tx['status']=='returned' %}<span class="ba">Returned</span>{% elif is_overdue(tx['status'],tx['due_date']) %}<span class="bo">Overdue</span>{% else %}<span class="bi2">Active</span>{% endif %}</div>
+        <div class="lc-b">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="fl mb-2">Book</div>
+                    <div style="display:flex;gap:.85rem;align-items:flex-start;">
+                        <div style="width:46px;height:62px;background:linear-gradient(135deg,var(--gold-d),var(--gold));border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:var(--ink);font-weight:700;flex-shrink:0;">{{ tx['book_title'][0].upper() }}</div>
+                        <div><div style="font-weight:600;">{{ tx['book_title'] }}</div><div style="font-size:.78rem;" class="tm">{{ tx['book_author'] }}</div><div style="font-size:.72rem;color:var(--gold);">{{ tx['book_category'] }}</div></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="fl mb-2">Borrower</div>
+                    <div style="display:flex;gap:.85rem;align-items:center;">
+                        <div style="width:46px;height:46px;background:linear-gradient(135deg,var(--gold-d),var(--gold));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:700;color:var(--ink);flex-shrink:0;">{{ tx['user_name'][0].upper() }}</div>
+                        <div><div style="font-weight:600;">{{ tx['user_name'] }}</div><div style="font-size:.78rem;" class="tm">{{ tx['user_email'] }}</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="gd"></div>
+            <div class="row g-3">
+                <div class="col-sm-3"><div class="fl">Issue Date</div><div style="font-size:.88rem;">{{ tx['issue_date']|fmtdate('%d %b %Y') }}</div></div>
+                <div class="col-sm-3"><div class="fl">Due Date</div><div style="font-size:.88rem;{% if is_overdue(tx['status'],tx['due_date']) %}color:#e07040;{% endif %}">{{ tx['due_date']|fmtdate('%d %b %Y') }}</div></div>
+                <div class="col-sm-3"><div class="fl">Return Date</div><div style="font-size:.88rem;">{{ tx['return_date']|fmtdate('%d %b %Y') if tx['return_date'] else '—' }}</div></div>
+                <div class="col-sm-3"><div class="fl">Loan Period</div><div style="font-size:.88rem;">{{ (parse_date(tx['due_date'])-parse_date(tx['issue_date'])).days }} days</div></div>
+            </div>
+            <div class="gd"></div>
+            <div class="row g-3 align-items-center">
+                <div class="col-md-4"><div class="fl">Fine Amount</div><div class="fs" style="font-size:1.75rem;color:{% if tx['fine']>0 %}#e07040{% else %}#5a9a5a{% endif %};">৳{{ tx['fine'] }}</div></div>
+                <div class="col-md-4"><div class="fl">Fine Status</div>
+                {% if tx['fine']==0 %}<span class="ba">No Fine</span>{% elif tx['fine_paid'] %}<span class="ba"><i class="bi bi-check-circle me-1"></i>Paid</span>{% else %}<span class="bo">Unpaid</span>{% endif %}</div>
+                {% if current_user and current_user['role']=='admin' and tx['fine']>0 and not tx['fine_paid'] %}
+                <div class="col-md-4">
+                    <form method="POST" action="/transactions/{{ tx['id'] }}/mark-paid">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <button type="submit" class="bg" style="font-size:.8rem;"><i class="bi bi-check-lg"></i> Mark Fine Paid</button>
+                    </form>
+                </div>{% endif %}
+            </div>
+            {% if tx['notes'] %}<div class="gd"></div><div class="fl">Notes</div><p style="font-size:.86rem;" class="tm">{{ tx['notes'] }}</p>{% endif %}
+            {% if tx['issuer_name'] %}<div class="gd"></div><div style="font-size:.72rem;" class="tm">Issued by: {{ tx['issuer_name'] }}</div>{% endif %}
+        </div>
+    </div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Transactions{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block topbar_actions %}<a href="/transactions/issue" class="bg"><i class="bi bi-plus-lg"></i> Issue Book</a>{% endblock %}
+{% block content %}
+<div class="lc mb-4"><div class="lc-b">
+    <form method="GET" action="/transactions">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5"><label class="fl">Search</label>
+            <div class="sb"><i class="bi bi-search"></i><input type="text" name="search" class="form-control fi" placeholder="User name or book title…" value="{{ search }}"></div></div>
+            <div class="col-md-3"><label class="fl">Status</label>
+            <select name="status" class="form-select fi"><option value="">All</option>
+            <option value="issued" {{ 'selected' if status=='issued' }}>Issued</option>
+            <option value="returned" {{ 'selected' if status=='returned' }}>Returned</option></select></div>
+            <div class="col-md-2"><button type="submit" class="bg w-100" style="padding:.6rem;justify-content:center;"><i class="bi bi-filter"></i> Filter</button></div>
+            <div class="col-md-2"><a href="/transactions" class="bog w-100" style="justify-content:center;padding:.58rem;">Clear</a></div>
+        </div>
+    </form>
+</div></div>
+<div class="lc">
+    <div class="lc-h"><h5><i class="bi bi-arrow-left-right me-2 tg"></i>{{ total }} Transaction{{ 's' if total!=1 }}</h5>
+    <a href="/export/transactions" class="bog" style="font-size:.72rem;padding:.28rem .8rem;"><i class="bi bi-download me-1"></i>Export CSV</a></div>
+    <div style="overflow-x:auto;"><table class="lt">
+        <thead><tr><th>#</th><th>User</th><th>Book</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th><th>Fine</th><th>Actions</th></tr></thead>
+        <tbody>{% for t in txs %}
+        <tr>
+            <td class="tm" style="font-size:.72rem;">#{{ t['id'] }}</td>
+            <td><div style="font-weight:500;font-size:.85rem;">{{ t['user_name'] }}</div><div style="font-size:.7rem;" class="tm">{{ t['user_email'] }}</div></td>
+            <td><div style="font-weight:500;font-size:.85rem;">{{ t['book_title'][:22] }}{% if t['book_title']|length>22 %}…{% endif %}</div><div style="font-size:.7rem;" class="tm">{{ t['book_author'] }}</div></td>
+            <td style="font-size:.78rem;" class="tm">{{ t['issue_date']|fmtdate('%d %b %y') }}</td>
+            <td style="font-size:.78rem;{% if is_overdue(t['status'],t['due_date']) %}color:#e07040;{% endif %}">{{ t['due_date']|fmtdate('%d %b %y') }}</td>
+            <td style="font-size:.78rem;" class="tm">{{ t['return_date']|fmtdate('%d %b %y') if t['return_date'] else '—' }}</td>
+            <td>{% if t['status']=='returned' %}<span class="ba">Returned</span>{% elif is_overdue(t['status'],t['due_date']) %}<span class="bo">Overdue</span>{% else %}<span class="bi2">Issued</span>{% endif %}</td>
+            <td style="font-size:.78rem;">{% if t['fine']>0 %}<span style="color:{% if t['fine_paid'] %}#5a9a5a{% else %}#e07040{% endif %};">৳{{ t['fine'] }}</span>
+            {% elif t['status']=='issued' and is_overdue(t['status'],t['due_date']) %}<span style="color:#e07040;font-size:.73rem;">৳{{ calc_fine(t['due_date']) }}</span>
+            {% else %}—{% endif %}</td>
+            <td><div style="display:flex;gap:.35rem;">
+                <a href="/transactions/{{ t['id'] }}" class="bog" style="font-size:.7rem;padding:.22rem .5rem;"><i class="bi bi-eye"></i></a>
+                {% if t['status']=='issued' %}<a href="/transactions/{{ t['id'] }}/return" class="bsg" style="font-size:.7rem;padding:.22rem .5rem;white-space:nowrap;">Return</a>{% endif %}
+            </div></td>
+        </tr>{% else %}
+        <tr><td colspan="9" style="text-align:center;padding:2.5rem;" class="tm">No transactions found</td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+    {% if pages>1 %}<div style="padding:1rem;border-top:1px solid var(--border);">
+    <nav><ul class="pagination pg justify-content-center mb-0">
+        {% if page>1 %}<li class="page-item"><a class="page-link" href="/transactions?status={{ status }}&search={{ search }}&page={{ page-1 }}"><i class="bi bi-chevron-left"></i></a></li>{% endif %}
+        {% for p in range(1,pages+1) %}<li class="page-item {{ 'active' if p==page }}"><a class="page-link" href="/transactions?status={{ status }}&search={{ search }}&page={{ p }}">{{ p }}</a></li>{% endfor %}
+        {% if page<pages %}<li class="page-item"><a class="page-link" href="/transactions?status={{ status }}&search={{ search }}&page={{ page+1 }}"><i class="bi bi-chevron-right"></i></a></li>{% endif %}
+    </ul></nav></div>{% endif %}
+</div>
+{% endblock %}

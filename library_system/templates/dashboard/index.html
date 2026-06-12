@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}
+{% if current_user and current_user['role']=='admin' %}
+<a href="/transactions/issue" class="bg"><i class="bi bi-plus-lg"></i> Issue Book</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="sc g"><div class="si"><i class="bi bi-journals"></i></div><div class="sv">{{ total_books }}</div><div class="sl">Total Books</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="sc f"><div class="si"><i class="bi bi-bookmark-check"></i></div><div class="sv">{{ available_books }}</div><div class="sl">Available</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="sc l"><div class="si"><i class="bi bi-arrow-left-right"></i></div><div class="sv">{{ issued_books }}</div><div class="sl">Currently Issued</div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="sc s"><div class="si"><i class="bi bi-exclamation-triangle"></i></div><div class="sv">{{ overdue }}</div><div class="sl">Overdue</div></div></div>
+</div>
+{% if current_user and current_user['role']=='admin' %}
+<div class="row g-3 mb-4"><div class="col-sm-6 col-xl-3"><div class="sc g"><div class="si"><i class="bi bi-people"></i></div><div class="sv">{{ total_users }}</div><div class="sl">Students</div></div></div></div>
+{% endif %}
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="lc">
+            <div class="lc-h"><h5><i class="bi bi-clock-history me-2 tg"></i>Recent Transactions</h5>
+            {% if current_user and current_user['role']=='admin' %}<a href="/transactions" class="bog" style="font-size:.72rem;padding:.28rem .8rem;">View All</a>{% endif %}</div>
+            <div style="overflow-x:auto;"><table class="lt">
+                <thead><tr><th>#</th><th>Book</th><th>User</th><th>Issued</th><th>Due</th><th>Status</th></tr></thead>
+                <tbody>{% for t in recent_tx %}
+                <tr>
+                    <td class="tm" style="font-size:.73rem;">#{{ t['id'] }}</td>
+                    <td><div style="font-weight:500;font-size:.85rem;">{{ t['book_title'][:28] }}{% if t['book_title']|length>28 %}…{% endif %}</div><div style="font-size:.7rem;color:var(--mist);">{{ t['book_author'] }}</div></td>
+                    <td style="font-size:.85rem;">{{ t['user_name'] }}</td>
+                    <td style="font-size:.78rem;" class="tm">{{ t['issue_date']|fmtdate('%d %b %Y') }}</td>
+                    <td style="font-size:.78rem;{% if is_overdue(t['status'],t['due_date']) %}color:#e07040;{% endif %}">{{ t['due_date']|fmtdate('%d %b %Y') }}</td>
+                    <td>{% if t['status']=='returned' %}<span class="ba">Returned</span>{% elif is_overdue(t['status'],t['due_date']) %}<span class="bo">Overdue</span>{% else %}<span class="bi2">Issued</span>{% endif %}</td>
+                </tr>
+                {% else %}<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--mist);">No transactions yet</td></tr>{% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        {% if overdue_tx %}
+        <div class="lc mb-3">
+            <div class="lc-h"><h5><i class="bi bi-exclamation-triangle me-2" style="color:#e07040;"></i>Overdue</h5></div>
+            <div style="padding:.5rem;">{% for t in overdue_tx %}
+            <div style="padding:.65rem .85rem;border-bottom:1px solid var(--border);">
+                <div style="font-size:.78rem;font-weight:500;">{{ t['book_title'][:26] }}{% if t['book_title']|length>26 %}…{% endif %}</div>
+                <div style="font-size:.7rem;" class="tm">{{ t['user_name'] }}</div>
+                <div style="font-size:.7rem;color:#e07040;margin-top:.1rem;"><i class="bi bi-clock"></i> {{ days_overdue(t['due_date']) }}d overdue · ৳{{ calc_fine(t['due_date']) }}</div>
+            </div>{% endfor %}</div>
+        </div>{% endif %}
+        {% if due_soon %}
+        <div class="lc mb-3">
+            <div class="lc-h"><h5><i class="bi bi-bell me-2 tg"></i>Due Soon</h5></div>
+            <div style="padding:.5rem;">{% for t in due_soon %}
+            <div style="padding:.65rem .85rem;border-bottom:1px solid var(--border);">
+                <div style="font-size:.78rem;font-weight:500;">{{ t['book_title'][:26] }}{% if t['book_title']|length>26 %}…{% endif %}</div>
+                <div style="font-size:.7rem;" class="tm">{{ t['user_name'] }}</div>
+                <div style="font-size:.7rem;color:var(--gold);margin-top:.1rem;"><i class="bi bi-calendar3"></i> Due: {{ t['due_date']|fmtdate('%d %b') }} ({% set d=days_until_due(t['status'],t['due_date']) %}{% if d==0 %}Today!{% elif d==1 %}Tomorrow{% else %}{{ d }}d{% endif %})</div>
+            </div>{% endfor %}</div>
+        </div>{% endif %}
+        {% if categories %}
+        <div class="lc">
+            <div class="lc-h"><h5><i class="bi bi-pie-chart me-2 tg"></i>Categories</h5></div>
+            <div style="padding:.85rem;">
+                {% set total_cat = namespace(v=0) %}{% for c in categories %}{% set total_cat.v = total_cat.v + c['count'] %}{% endfor %}
+                {% for c in categories %}
+                <div style="margin-bottom:.55rem;">
+                    <div style="display:flex;justify-content:space-between;font-size:.73rem;margin-bottom:.18rem;"><span>{{ c['category'] }}</span><span class="tg">{{ c['count'] }}</span></div>
+                    <div style="height:4px;background:rgba(201,168,76,.1);border-radius:2px;overflow:hidden;"><div style="height:100%;background:linear-gradient(90deg,var(--gold-d),var(--gold));width:{{ (c['count']/total_cat.v*100)|round }}%;border-radius:2px;"></div></div>
+                </div>{% endfor %}
+            </div>
+        </div>{% endif %}
+    </div>
+</div>
+{% if current_user and current_user['role']!='admin' and my_tx %}
+<div class="mt-4"><div class="lc">
+    <div class="lc-h"><h5><i class="bi bi-person-check me-2 tg"></i>My Borrowed Books</h5><a href="/profile" class="bog" style="font-size:.72rem;padding:.28rem .8rem;">View All</a></div>
+    <div style="overflow-x:auto;"><table class="lt">
+        <thead><tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th><th>Fine</th></tr></thead>
+        <tbody>{% for t in my_tx %}
+        <tr>
+            <td><div style="font-weight:500;font-size:.85rem;">{{ t['book_title'][:30] }}{% if t['book_title']|length>30 %}…{% endif %}</div><div style="font-size:.7rem;" class="tm">{{ t['book_author'] }}</div></td>
+            <td style="font-size:.78rem;" class="tm">{{ t['issue_date']|fmtdate('%d %b %Y') }}</td>
+            <td style="font-size:.78rem;{% if is_overdue(t['status'],t['due_date']) %}color:#e07040;{% endif %}">{{ t['due_date']|fmtdate('%d %b %Y') }}</td>
+            <td>{% if t['status']=='returned' %}<span class="ba">Returned</span>{% elif is_overdue(t['status'],t['due_date']) %}<span class="bo">Overdue</span>{% else %}<span class="bi2">Issued</span>{% endif %}</td>
+            <td style="font-size:.78rem;">{% if t['fine']>0 %}<span style="color:#e07040;">৳{{ t['fine'] }}</span>{% else %}—{% endif %}</td>
+        </tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div></div>{% endif %}
+{% endblock %}

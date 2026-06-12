@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ user['name'] }}{% endblock %}
+{% block page_title %}User Profile{% endblock %}
+{% block topbar_actions %}
+{% if current_user and current_user['role']=='admin' %}
+<a href="/users" class="bog"><i class="bi bi-arrow-left"></i> Back</a>
+<a href="/users/{{ user['id'] }}/edit" class="bg"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="lc mb-3"><div class="lc-b" style="text-align:center;padding:1.75rem 1.4rem;">
+            <div style="width:76px;height:76px;background:linear-gradient(135deg,var(--gold-d),var(--gold));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:700;color:var(--ink);margin:0 auto .9rem;">{{ user['name'][0].upper() }}</div>
+            <h3 class="fs" style="font-size:1.35rem;color:var(--parchment);margin-bottom:.2rem;">{{ user['name'] }}</h3>
+            <p style="font-size:.78rem;margin-bottom:.7rem;" class="tm">{{ user['email'] }}</p>
+            <div style="display:flex;justify-content:center;gap:.45rem;">
+                {% if user['role']=='admin' %}<span class="badm"><i class="bi bi-shield-check me-1"></i>Admin</span>{% else %}<span class="bst">Student</span>{% endif %}
+                {% if user['is_active'] %}<span class="ba">Active</span>{% else %}<span class="bu">Inactive</span>{% endif %}
+            </div>
+            <div class="gd"></div>
+            <div style="font-size:.72rem;" class="tm">Member since {{ user['created_at'][:7] }}</div>
+        </div></div>
+        <div class="lc mb-3"><div class="lc-h"><h5>Statistics</h5></div><div class="lc-b" style="padding:.8rem;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.65rem;text-align:center;">
+                <div style="background:rgba(201,168,76,.07);border:1px solid var(--border);border-radius:6px;padding:.75rem;"><div class="fs" style="font-size:1.7rem;color:var(--gold);">{{ txs|length }}</div><div style="font-size:.67rem;" class="tm">Total</div></div>
+                <div style="background:rgba(122,138,191,.07);border:1px solid rgba(122,138,191,.2);border-radius:6px;padding:.75rem;"><div class="fs" style="font-size:1.7rem;color:#7a8abf;">{{ active_count }}</div><div style="font-size:.67rem;" class="tm">Active</div></div>
+                <div style="background:rgba(224,112,64,.07);border:1px solid rgba(224,112,64,.2);border-radius:6px;padding:.75rem;"><div class="fs" style="font-size:1.7rem;color:#e07040;">৳{{ unpaid_fine|round(2) }}</div><div style="font-size:.67rem;" class="tm">Unpaid Fine</div></div>
+                <div style="background:rgba(90,154,90,.07);border:1px solid rgba(90,154,90,.2);border-radius:6px;padding:.75rem;"><div class="fs" style="font-size:1.7rem;color:#5a9a5a;">৳{{ total_fine|round(2) }}</div><div style="font-size:.67rem;" class="tm">Total Fine</div></div>
+            </div>
+        </div></div>
+        {% if current_user and current_user['role']=='admin' and user['id']!=current_user['id'] %}
+        <div class="lc"><div class="lc-h"><h5>Actions</h5></div><div class="lc-b">
+            <a href="/transactions/issue?user_id={{ user['id'] }}" class="bg w-100 mb-2" style="justify-content:center;"><i class="bi bi-box-arrow-in-right"></i> Issue Book to User</a>
+            <form method="POST" action="/users/{{ user['id'] }}/toggle">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button type="submit" class="w-100" style="background:rgba({% if user['is_active'] %}180,60,60{% else %}90,154,90{% endif %},.14);color:{% if user['is_active'] %}#e07070{% else %}#5a9a5a{% endif %};border:1px solid rgba({% if user['is_active'] %}180,60,60{% else %}90,154,90{% endif %},.28);font-size:.84rem;padding:.48rem;border-radius:6px;cursor:pointer;">
+                    {% if user['is_active'] %}<i class="bi bi-person-x me-1"></i> Deactivate{% else %}<i class="bi bi-person-check me-1"></i> Activate{% endif %}
+                </button>
+            </form>
+        </div></div>{% endif %}
+    </div>
+    <div class="col-lg-8">
+        <div class="lc"><div class="lc-h"><h5><i class="bi bi-clock-history me-2 tg"></i>Transaction History</h5></div>
+        <div style="overflow-x:auto;"><table class="lt">
+            <thead><tr><th>#</th><th>Book</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th><th>Fine</th>
+            {% if current_user and current_user['role']=='admin' %}<th></th>{% endif %}</tr></thead>
+            <tbody>{% for t in txs %}
+            <tr>
+                <td class="tm" style="font-size:.72rem;">#{{ t['id'] }}</td>
+                <td><div style="font-weight:500;font-size:.85rem;">{{ t['book_title'][:24] }}{% if t['book_title']|length>24 %}…{% endif %}</div><div style="font-size:.7rem;" class="tm">{{ t['book_author'] }}</div></td>
+                <td style="font-size:.78rem;" class="tm">{{ t['issue_date']|fmtdate('%d %b %y') }}</td>
+                <td style="font-size:.78rem;{% if is_overdue(t['status'],t['due_date']) %}color:#e07040;{% endif %}">{{ t['due_date']|fmtdate('%d %b %y') }}</td>
+                <td style="font-size:.78rem;" class="tm">{{ t['return_date']|fmtdate('%d %b %y') if t['return_date'] else '—' }}</td>
+                <td>{% if t['status']=='returned' %}<span class="ba">Returned</span>{% elif is_overdue(t['status'],t['due_date']) %}<span class="bo">Overdue</span>{% else %}<span class="bi2">Issued</span>{% endif %}</td>
+                <td style="font-size:.78rem;">{% if t['fine']>0 %}<span style="color:{% if t['fine_paid'] %}#5a9a5a{% else %}#e07040{% endif %};">৳{{ t['fine'] }}{% if t['fine_paid'] %} ✓{% endif %}</span>{% else %}—{% endif %}</td>
+                {% if current_user and current_user['role']=='admin' %}<td>{% if t['status']=='issued' %}<a href="/transactions/{{ t['id'] }}/return" class="bsg" style="font-size:.7rem;">Return</a>{% endif %}</td>{% endif %}
+            </tr>{% else %}
+            <tr><td colspan="8" style="text-align:center;padding:2.5rem;" class="tm">No transactions</td></tr>
+            {% endfor %}</tbody>
+        </table></div></div>
+    </div>
+</div>
+{% endblock %}
